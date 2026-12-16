@@ -1,0 +1,2 @@
+com.payments.common.web.PaymentsWebAutoConfiguration
+com.payments.common.kafka.PaymentsKafkaAutoConfiguration
