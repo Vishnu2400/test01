@@ -165,5 +165,26 @@ services:
     volumes:
       - ./data/issuer-files:/data/issuer-files
 
+  ledger-service:
+    <<: *java-service
+    build: ./ledger-service
+    ports: ["8086:8086"]
+    environment:
+      <<: *java-env
+      OTEL_SERVICE_NAME: ledger-service
+
+  notification-service:
+    <<: *java-service
+    build: ./notification-service
+    ports: ["8089:8089"]
+    environment:
+      <<: *java-env
+      OTEL_SERVICE_NAME: notification-service
+      MERCHANT_URL: http://merchant-service:8081
+    depends_on:
+      <<: *infra-deps
+      merchant-service:
+        condition: service_healthy
+
 volumes:
   pgdata:

@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: ledger-service
+  config:
+    import: classpath:payments-common.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/ledger_db
+
+server:
+  port: 8086
+
+payments:
+  flags:
+    known: ledger.consumer-bug,ledger.skip-entries
+  kafka:
+    retry:
+      # A failing message is retried 3 times, 2 s apart, before it goes to the DLQ.
+      # While it is being retried the partition is blocked, so consumer lag builds up.
+      interval-ms: 2000
+      max-attempts: 3

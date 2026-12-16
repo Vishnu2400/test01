@@ -26,6 +26,8 @@
         <module>authorization-service</module>
         <module>fraud-service</module>
         <module>mock-issuer</module>
+        <module>ledger-service</module>
+        <module>notification-service</module>
     </modules>
 
     <properties>
