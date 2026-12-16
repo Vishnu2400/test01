@@ -14,6 +14,6 @@ payments:
     known: fraud.memory-leak
   fraud:
     max-amount: 5000
-    velocity-limit: 5
+    velocity-limit: 20
     review-score: 50
     block-score: 80
