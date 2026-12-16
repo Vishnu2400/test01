@@ -748,8 +748,8 @@
     },
     {
       "type": "timeseries",
-      "title": "Circuit breaker state",
-      "description": "",
+      "title": "Circuit breaker open (1 = open or half-open)",
+      "description": "issuer and fraud breakers live in authorization-service, the authorization breaker in payment-service",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -764,7 +764,9 @@
               "mode": "none"
             },
             "showPoints": "never"
-          }
+          },
+          "min": 0,
+          "max": 1
         },
         "overrides": []
       },
@@ -785,8 +787,8 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "resilience4j_circuitbreaker_state{application=\"authorization-service\"} == 1",
-          "legendFormat": "{{name}} {{state}}",
+          "expr": "max by (name) (resilience4j_circuitbreaker_state{application=~\"authorization-service|payment-service\", state=~\"open|half_open|forced_open\"})",
+          "legendFormat": "{{name}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"

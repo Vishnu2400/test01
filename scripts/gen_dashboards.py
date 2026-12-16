@@ -123,7 +123,7 @@ b.row("Services")
 b.ts("HTTP error rate (5xx) by service", [('sum by (application) (rate(http_server_requests_seconds_count{status=~"5.."}[1m]))', "{{application}}")], "reqps")
 b.ts("HTTP p95 latency by service", [('histogram_quantile(0.95, sum by (application, le) (rate(http_server_requests_seconds_bucket{uri!~"/actuator.*"}[2m])))', "{{application}}")], "s")
 b.table("Failure flags currently ON", 'feature_flag == 1', desc="Flip these with the simulator: POST /sim/scenario/{name}")
-b.ts("Kafka consumer lag by group", [('sum by (consumergroup) (kafka_consumergroup_lag)', "{{consumergroup}}")], "short")
+b.ts("Kafka consumer lag by group", [('sum by (consumergroup) (clamp_min(kafka_consumergroup_lag, 0))', "{{consumergroup}}")], "short")
 b.logs("Errors and warnings (all services)", '{service=~".+-service|api-gateway|payment-simulator|mock-issuer", level=~"ERROR|WARN"}')
 b.write()
 
@@ -149,7 +149,8 @@ b.ts("Authorization latency", [('histogram_quantile(0.50, sum by (le) (rate(auth
 b.ts("Issuer errors by reason", [('sum by (reason) (rate(issuer_errors_total[1m]))', "{{reason}}")], "reqps", stack=True)
 b.ts("Issuer error rate", [(ISSUER_ERR, "error rate")], "percentunit", minv=0,
      thresholds=[{"color": "transparent", "value": None}, {"color": RED, "value": 0.05}])
-b.ts("Circuit breaker state", [('resilience4j_circuitbreaker_state{application="authorization-service"} == 1', "{{name}} {{state}}")], "short")
+b.ts("Circuit breaker open (1 = open or half-open)", [('max by (name) (resilience4j_circuitbreaker_state{application=~"authorization-service|payment-service", state=~"open|half_open|forced_open"})', "{{name}}")],
+     "short", minv=0, maxv=1, desc="issuer and fraud breakers live in authorization-service, the authorization breaker in payment-service")
 b.ts("Fraud decisions", [('sum by (decision) (rate(fraud_decisions_total[1m]))', "{{decision}}")], "reqps", stack=True)
 b.ts("Auth DB connection pool", [('sum by (state) (label_replace(hikaricp_connections_active{application="authorization-service"}, "state", "active", "", ""))', "active"),
                                  ('sum(hikaricp_connections_pending{application="authorization-service"})', "waiting"),
@@ -161,14 +162,14 @@ b.write()
 
 # ---------------------------------------------------------------------------------------------- kafka
 b = Board("kafka", "Kafka", ["payments", "kafka"])
-b.stat("Total consumer lag", 'sum(kafka_consumergroup_lag)', steps=[{"color": GREEN, "value": None}, {"color": YELLOW, "value": 100},
+b.stat("Total consumer lag", 'sum(clamp_min(kafka_consumergroup_lag, 0))', steps=[{"color": GREEN, "value": None}, {"color": YELLOW, "value": 100},
                                                                    {"color": RED, "value": 1000}], w=6)
 b.stat("DLQ messages (1h)", 'sum(increase(kafka_topic_partition_current_offset{topic=~".+\\\\.dlq"}[1h]))',
        steps=[{"color": GREEN, "value": None}, {"color": RED, "value": 1}], w=6, decimals=0)
 b.stat("Outbox events waiting", 'sum(outbox_pending_events)', steps=[{"color": GREEN, "value": None}, {"color": RED, "value": 100}], w=6)
 b.stat("Webhooks dead-lettered (1h)", 'sum(increase(webhook_deliveries_total{outcome="dead_lettered"}[1h])) or vector(0)',
        steps=[{"color": GREEN, "value": None}, {"color": RED, "value": 1}], w=6, decimals=0)
-b.ts("Consumer lag by group and topic", [('sum by (consumergroup, topic) (kafka_consumergroup_lag)', "{{consumergroup}} / {{topic}}")], "short",
+b.ts("Consumer lag by group and topic", [('sum by (consumergroup, topic) (clamp_min(kafka_consumergroup_lag, 0))', "{{consumergroup}} / {{topic}}")], "short",
      thresholds=[{"color": "transparent", "value": None}, {"color": RED, "value": 1000}])
 b.ts("Messages in per topic", [('sum by (topic) (rate(kafka_topic_partition_current_offset{topic!~"__.*"}[1m]))', "{{topic}}")], "short")
 b.ts("Dead letter topics (total messages)", [('sum by (topic) (kafka_topic_partition_current_offset{topic=~".+\\\\.dlq"})', "{{topic}}")], "short")

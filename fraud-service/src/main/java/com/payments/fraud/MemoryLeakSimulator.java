@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /**
- * Failure scenario 8: when fraud.memory-leak is on, every check keeps 200 KB in a static list,
+ * Failure scenario 8: when fraud.memory-leak is on, every check keeps 50 KB in a static list,
  * a classic "cache that never evicts". Heap rises slowly until the flag is turned off.
  */
 @Component
@@ -27,7 +27,7 @@ public class MemoryLeakSimulator implements FlagListener {
     public void maybeLeak() {
         if (flags.isOn(FLAG)) {
             synchronized (LEAKED) {
-                LEAKED.add(new byte[200 * 1024]);
+                LEAKED.add(new byte[50 * 1024]);
                 if (LEAKED.size() % 100 == 0) {
                     log.debug("Fraud rule cache holds {} entries", LEAKED.size());
                 }

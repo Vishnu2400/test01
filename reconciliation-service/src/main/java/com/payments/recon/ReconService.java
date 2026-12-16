@@ -100,6 +100,41 @@ public class ReconService {
         }
     }
 
+    /**
+     * Ledger postings and authorization writes can arrive late (for example while a consumer is
+     * lagging). Every 2 minutes, re-check open MISSING_LEDGER_ENTRY and NO_MATCHING_APPROVAL breaks
+     * and auto-resolve the ones that now match. What stays open is a real break.
+     */
+    @Scheduled(fixedDelayString = "${payments.recon.recheck-interval:PT2M}", initialDelay = 60000)
+    public void recheckLateArrivals() {
+        recheck(ExceptionType.MISSING_LEDGER_ENTRY, clients::missingLedgerCaptures, "ledger entry arrived late");
+        recheck(ExceptionType.NO_MATCHING_APPROVAL, clients::missingApprovals, "approval record arrived late");
+        refreshOpen();
+    }
+
+    private void recheck(ExceptionType type, Function<List<UUID>, List<UUID>> stillMissing, String note) {
+        List<UUID> open = jdbc.queryForList(
+                "SELECT DISTINCT payment_id FROM recon_exceptions WHERE status = 'OPEN' AND type = ? LIMIT 5000",
+                UUID.class, type.name());
+        if (open.isEmpty()) {
+            return;
+        }
+        try {
+            Set<UUID> missing = new HashSet<>(stillMissing.apply(open));
+            List<UUID> healed = open.stream().filter(id -> !missing.contains(id)).toList();
+            for (UUID id : healed) {
+                jdbc.update("UPDATE recon_exceptions SET status = 'RESOLVED', resolved_at = now(), "
+                        + "resolution_note = 'Auto-resolved: ' || ? WHERE status = 'OPEN' AND type = ? AND payment_id = ?",
+                        note, type.name(), id);
+            }
+            if (!healed.isEmpty()) {
+                log.info("Re-check {}: {} auto-resolved, {} still open", type, healed.size(), missing.size());
+            }
+        } catch (Exception e) {
+            log.warn("Re-check of {} failed: {}", type, e.toString());
+        }
+    }
+
     @Scheduled(fixedDelay = 30000)
     public void refreshOpen() {
         Long n = jdbc.queryForObject("SELECT count(*) FROM recon_exceptions WHERE status = 'OPEN'", Long.class);

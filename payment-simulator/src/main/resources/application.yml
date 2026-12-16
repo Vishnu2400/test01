@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: payment-simulator
+  config:
+    import: classpath:payments-common.yml
+
+server:
+  port: 8090
+
+payments:
+  flags:
+    known: webhook.down
+
+simulator:
+  gateway-url: ${GATEWAY_URL:http://localhost:8080}
+  # Traffic starts by itself when > 0 (docker-compose sets SIM_AUTOSTART_TPS).
+  autostart-tps: ${SIM_AUTOSTART_TPS:0}
+  max-in-flight: 400
+  # Share of payments re-sent with the same Idempotency-Key, and share of captures refunded.
+  retry-rate: 0.05
+  refund-rate: 0.02
+  merchants:
+    - { id: mer_coffee, api-key: sk_test_coffee, weight: 0.5, min-amount: 2.50, max-amount: 25.00 }
+    - { id: mer_books, api-key: sk_test_books, weight: 0.3, min-amount: 8.00, max-amount: 90.00 }
+    - { id: mer_travel, api-key: sk_test_travel, weight: 0.2, min-amount: 60.00, max-amount: 1500.00 }
+  services:
+    payment-service: ${PAYMENT_URL:http://localhost:8082}
+    authorization-service: ${AUTHORIZATION_URL:http://localhost:8083}
+    fraud-service: ${FRAUD_URL:http://localhost:8084}
+    mock-issuer: ${ISSUER_URL:http://localhost:8085}
+    ledger-service: ${LEDGER_URL:http://localhost:8086}
+    settlement-service: ${SETTLEMENT_URL:http://localhost:8087}

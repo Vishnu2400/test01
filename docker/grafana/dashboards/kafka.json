@@ -91,7 +91,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(kafka_consumergroup_lag)",
+          "expr": "sum(clamp_min(kafka_consumergroup_lag, 0))",
           "legendFormat": "",
           "datasource": {
             "type": "prometheus",
@@ -338,7 +338,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (consumergroup, topic) (kafka_consumergroup_lag)",
+          "expr": "sum by (consumergroup, topic) (clamp_min(kafka_consumergroup_lag, 0))",
           "legendFormat": "{{consumergroup}} / {{topic}}",
           "datasource": {
             "type": "prometheus",

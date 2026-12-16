@@ -78,8 +78,8 @@ public class AuthorizationStore {
         AuthHold h = holds.findByPaymentId(a.getPaymentId()).orElseThrow();
         Instant now = Instant.now();
 
-        if (d.approved() && flags.isOn(FLAG_LOST_APPROVAL)) {
-            // Bug simulation: the approval is returned to the caller but the write is lost.
+        if (d.approved() && flags.isOn(FLAG_LOST_APPROVAL) && Math.floorMod(a.getPaymentId().hashCode(), 10) == 0) {
+            // Bug simulation: for about 1 in 10 approvals the answer is returned but the write is lost.
             log.debug("Approval for {} not persisted (failure flag {})", a.getPaymentId(), FLAG_LOST_APPROVAL);
         } else {
             a.setStatus(d.approved() ? Authorization.APPROVED : Authorization.DECLINED);

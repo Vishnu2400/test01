@@ -30,6 +30,7 @@
         <module>notification-service</module>
         <module>settlement-service</module>
         <module>reconciliation-service</module>
+        <module>payment-simulator</module>
     </modules>
 
     <properties>

@@ -231,6 +231,26 @@ services:
       LEDGER_URL: http://ledger-service:8086
       AUTHORIZATION_URL: http://authorization-service:8083
 
+  payment-simulator:
+    <<: *java-service
+    build: ./payment-simulator
+    ports: ["8090:8090"]
+    environment:
+      <<: *java-env
+      OTEL_SERVICE_NAME: payment-simulator
+      GATEWAY_URL: http://api-gateway:8080
+      PAYMENT_URL: http://payment-service:8082
+      AUTHORIZATION_URL: http://authorization-service:8083
+      FRAUD_URL: http://fraud-service:8084
+      ISSUER_URL: http://mock-issuer:8085
+      LEDGER_URL: http://ledger-service:8086
+      SETTLEMENT_URL: http://settlement-service:8087
+      # Steady background traffic from the start. Change with: make sim-start TPS=20
+      SIM_AUTOSTART_TPS: "5"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+
   # ---------------------------------------------------------------- observability
   kafka-exporter:
     image: danielqsj/kafka-exporter:v1.8.0

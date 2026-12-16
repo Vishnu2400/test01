@@ -205,7 +205,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "sum by (consumergroup, topic) (kafka_consumergroup_lag)",
+                "expr": "sum by (consumergroup, topic) (clamp_min(kafka_consumergroup_lag, 0))",
                 "instant": true,
                 "intervalMs": 15000,
                 "maxDataPoints": 43200

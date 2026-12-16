@@ -39,7 +39,7 @@ RULES = [
          "Calls to the card issuer are failing (timeouts, 5xx or open circuit). Payments are declined with code 91.",
          "docs/SCENARIOS.md#2-issuer-down"),
     rule("consumer-lag-high", "Kafka consumer lag over 1000",
-         'sum by (consumergroup, topic) (kafka_consumergroup_lag)',
+         'sum by (consumergroup, topic) (clamp_min(kafka_consumergroup_lag, 0))',
          "gt", 1000, "2m", "warning", "platform",
          "Consumer group {{ $labels.consumergroup }} is {{ $values.A.Value }} messages behind on {{ $labels.topic }}",
          "A consumer is not keeping up. Check its logs for repeated errors and the DLQ topics.",
