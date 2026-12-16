@@ -20,7 +20,7 @@ import org.springframework.core.Ordered;
 public class PaymentsWebAutoConfiguration {
 
     @Bean
-    public FilterRegistrationBean<RequestContextFilter> requestContextFilter() {
+    public FilterRegistrationBean<RequestContextFilter> paymentsRequestContextFilter() {
         FilterRegistrationBean<RequestContextFilter> reg = new FilterRegistrationBean<>(new RequestContextFilter());
         reg.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
         return reg;

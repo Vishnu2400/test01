@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: mock-issuer
+  config:
+    import: classpath:payments-common.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/issuer_db
+    hikari:
+      maximum-pool-size: 20
+
+server:
+  port: 8085
+
+payments:
+  flags:
+    known: issuer.slow,issuer.down,issuer.phantom-settlement-record
+  issuer:
+    files-dir: ${ISSUER_FILES_DIR:./data/issuer-files}
+    slow-delay-ms: 3000

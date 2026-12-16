@@ -5,6 +5,26 @@ x-healthcheck-defaults: &hc
   timeout: 5s
   retries: 30
 
+x-java-service: &java-service
+  restart: unless-stopped
+  mem_limit: 700m
+  environment: &java-env
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    KAFKA_BOOTSTRAP: kafka:9092
+    REDIS_HOST: redis
+    JAVA_OPTS: ""
+    OTEL_SDK_DISABLED: "true"
+  depends_on: &infra-deps
+    postgres:
+      condition: service_healthy
+    kafka:
+      condition: service_healthy
+    kafka-init:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+
 services:
   # ---------------------------------------------------------------- infrastructure
   postgres:
@@ -70,6 +90,80 @@ services:
     healthcheck:
       <<: *hc
       test: ["CMD", "redis-cli", "ping"]
+
+  # ---------------------------------------------------------------- platform services
+  api-gateway:
+    <<: *java-service
+    build: ./api-gateway
+    ports: ["8080:8080"]
+    environment:
+      <<: *java-env
+      OTEL_SERVICE_NAME: api-gateway
+      PAYMENT_URL: http://payment-service:8082
+      MERCHANT_URL: http://merchant-service:8081
+      ADMIN_KEY: admin-secret
+    depends_on:
+      <<: *infra-deps
+      merchant-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+
+  merchant-service:
+    <<: *java-service
+    build: ./merchant-service
+    ports: ["8081:8081"]
+    environment:
+      <<: *java-env
+      OTEL_SERVICE_NAME: merchant-service
+
+  payment-service:
+    <<: *java-service
+    build: ./payment-service
+    ports: ["8082:8082"]
+    environment:
+      <<: *java-env
+      OTEL_SERVICE_NAME: payment-service
+      AUTHORIZATION_URL: http://authorization-service:8083
+    depends_on:
+      <<: *infra-deps
+      authorization-service:
+        condition: service_healthy
+
+  authorization-service:
+    <<: *java-service
+    build: ./authorization-service
+    ports: ["8083:8083"]
+    environment:
+      <<: *java-env
+      OTEL_SERVICE_NAME: authorization-service
+      FRAUD_URL: http://fraud-service:8084
+      ISSUER_URL: http://mock-issuer:8085
+    depends_on:
+      <<: *infra-deps
+      fraud-service:
+        condition: service_healthy
+      mock-issuer:
+        condition: service_healthy
+
+  fraud-service:
+    <<: *java-service
+    build: ./fraud-service
+    ports: ["8084:8084"]
+    environment:
+      <<: *java-env
+      OTEL_SERVICE_NAME: fraud-service
+
+  mock-issuer:
+    <<: *java-service
+    build: ./mock-issuer
+    ports: ["8085:8085"]
+    environment:
+      <<: *java-env
+      OTEL_SERVICE_NAME: mock-issuer
+      ISSUER_FILES_DIR: /data/issuer-files
+    volumes:
+      - ./data/issuer-files:/data/issuer-files
 
 volumes:
   pgdata:

@@ -1,0 +1,40 @@
+spring:
+  application:
+    name: api-gateway
+  config:
+    import: classpath:payments-common.yml
+  cloud:
+    gateway:
+      server:
+        webflux:
+          default-filters:
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@merchantKeyResolver}"
+                redis-rate-limiter.replenishRate: ${RATE_LIMIT_PER_SECOND:100}
+                redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST:200}
+                redis-rate-limiter.requestedTokens: 1
+          routes:
+            - id: payments
+              uri: ${PAYMENT_URL:http://localhost:8082}
+              predicates:
+                - Path=/payments,/payments/**
+            - id: refunds
+              uri: ${PAYMENT_URL:http://localhost:8082}
+              predicates:
+                - Path=/refunds/{paymentId}
+                - Method=POST
+              filters:
+                - SetPath=/payments/{paymentId}/refund
+            - id: merchants
+              uri: ${MERCHANT_URL:http://localhost:8081}
+              predicates:
+                - Path=/merchants,/merchants/**
+
+server:
+  port: 8080
+
+payments:
+  gateway:
+    merchant-service-url: ${MERCHANT_URL:http://localhost:8081}
+    admin-key: ${ADMIN_KEY:admin-secret}

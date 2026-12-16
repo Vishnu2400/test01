@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: payment-service
+  config:
+    import: classpath:payments-common.yml
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5433}/payment_db
+    hikari:
+      maximum-pool-size: 20
+
+server:
+  port: 8082
+
+payments:
+  flags:
+    known: payment.idempotency-disabled
+  authorization:
+    url: ${AUTHORIZATION_URL:http://localhost:8083}
+    read-timeout: 5s
+  outbox:
+    enabled: true
+    poll-interval: PT0.25S
+
+resilience4j:
+  retry:
+    instances:
+      authorization:
+        max-attempts: 3
+        wait-duration: 300ms
+        retry-exceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - org.springframework.web.client.HttpServerErrorException
+  circuitbreaker:
+    instances:
+      authorization:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 5
+        automatic-transition-from-open-to-half-open-enabled: true
+        ignore-exceptions:
+          - org.springframework.web.client.HttpClientErrorException
