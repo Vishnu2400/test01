@@ -28,6 +28,8 @@
         <module>mock-issuer</module>
         <module>ledger-service</module>
         <module>notification-service</module>
+        <module>settlement-service</module>
+        <module>reconciliation-service</module>
     </modules>
 
     <properties>
