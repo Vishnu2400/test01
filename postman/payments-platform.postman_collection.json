@@ -1,0 +1,1080 @@
+{
+  "info": {
+    "name": "Payments Platform (local)",
+    "description": "Requests for the local payments platform. Start it with `make up`. See README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "auth",
+      "value": "http://localhost:8083"
+    },
+    {
+      "key": "issuer",
+      "value": "http://localhost:8085"
+    },
+    {
+      "key": "ledger",
+      "value": "http://localhost:8086"
+    },
+    {
+      "key": "settlement",
+      "value": "http://localhost:8087"
+    },
+    {
+      "key": "recon",
+      "value": "http://localhost:8088"
+    },
+    {
+      "key": "notification",
+      "value": "http://localhost:8089"
+    },
+    {
+      "key": "sim",
+      "value": "http://localhost:8090"
+    },
+    {
+      "key": "apiKey",
+      "value": "sk_test_coffee"
+    },
+    {
+      "key": "adminKey",
+      "value": "admin-secret"
+    },
+    {
+      "key": "idemKey",
+      "value": "order-1001"
+    },
+    {
+      "key": "paymentId",
+      "value": ""
+    },
+    {
+      "key": "scenario",
+      "value": "duplicate-payments"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Payments (via gateway)",
+      "item": [
+        {
+          "name": "Create payment (approved, captured)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idemKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/payments",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 12.5,\n  \"currency\": \"USD\",\n  \"cardToken\": \"tok_4111111111111111\",\n  \"expiryMonth\": 12,\n  \"expiryYear\": 2030,\n  \"country\": \"US\",\n  \"capture\": true,\n  \"description\": \"postman test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Send twice with the same Idempotency-Key: the second answer is 200 with header Idempotent-Replayed: true."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 or 200 replay', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.test('approved', () => pm.expect(pm.response.json().responseCode).to.eql('00'));",
+                  "const b = pm.response.json();",
+                  "if (b.id) pm.collectionVariables.set('paymentId', b.id);",
+                  "pm.test('has a response code', () => pm.expect(b.responseCode).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create payment (authorize only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/payments",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 12.5,\n  \"currency\": \"USD\",\n  \"cardToken\": \"tok_4111111111111111\",\n  \"expiryMonth\": 12,\n  \"expiryYear\": 2030,\n  \"country\": \"US\",\n  \"capture\": false,\n  \"description\": \"postman test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "if (b.id) pm.collectionVariables.set('paymentId', b.id);",
+                  "pm.test('has a response code', () => pm.expect(b.responseCode).to.be.a('string'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Capture payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/payments/{{paymentId}}/capture",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "payments",
+                "{{paymentId}}",
+                "capture"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get payment",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/payments/{{paymentId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "payments",
+                "{{paymentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Payment history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/payments/{{paymentId}}/history",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "payments",
+                "{{paymentId}}",
+                "history"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List payments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/payments?limit=20",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Refund (partial)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/refunds/{{paymentId}}",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "refunds",
+                "{{paymentId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5.0,\n  \"reason\": \"customer request\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Leave out the body to refund the full captured amount. A payment can be refunded once; a second try gets 409."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Decline examples",
+      "item": [
+        {
+          "name": "51 insufficient funds",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/payments",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 12.5,\n  \"currency\": \"USD\",\n  \"cardToken\": \"tok_4200000000000000\",\n  \"expiryMonth\": 12,\n  \"expiryYear\": 2030,\n  \"country\": \"US\",\n  \"capture\": true,\n  \"description\": \"postman test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "05 blocked card",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/payments",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 12.5,\n  \"currency\": \"USD\",\n  \"cardToken\": \"tok_5300000000000006\",\n  \"expiryMonth\": 12,\n  \"expiryYear\": 2030,\n  \"country\": \"US\",\n  \"capture\": true,\n  \"description\": \"postman test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "54 expired card",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/payments",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 12.5,\n  \"currency\": \"USD\",\n  \"cardToken\": \"tok_5400000000000005\",\n  \"expiryMonth\": 1,\n  \"expiryYear\": 2024,\n  \"country\": \"US\",\n  \"capture\": true,\n  \"description\": \"postman test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "59 stolen card",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/payments",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 12.5,\n  \"currency\": \"USD\",\n  \"cardToken\": \"tok_4000000000000259\",\n  \"expiryMonth\": 12,\n  \"expiryYear\": 2030,\n  \"country\": \"US\",\n  \"capture\": true,\n  \"description\": \"postman test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "59 blocked country",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/payments",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 12.5,\n  \"currency\": \"USD\",\n  \"cardToken\": \"tok_4111111111111111\",\n  \"expiryMonth\": 12,\n  \"expiryYear\": 2030,\n  \"country\": \"KP\",\n  \"capture\": true,\n  \"description\": \"postman test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "14 invalid card (Luhn)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/payments",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 12.5,\n  \"currency\": \"USD\",\n  \"cardToken\": \"tok_4111111111111112\",\n  \"expiryMonth\": 12,\n  \"expiryYear\": 2030,\n  \"country\": \"US\",\n  \"capture\": true,\n  \"description\": \"postman test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "401 bad API key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-API-Key",
+                "value": "sk_wrong"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/payments",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "payments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 12.5,\n  \"currency\": \"USD\",\n  \"cardToken\": \"tok_4111111111111111\",\n  \"expiryMonth\": 12,\n  \"expiryYear\": 2030,\n  \"country\": \"US\",\n  \"capture\": true,\n  \"description\": \"postman test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Merchants (admin)",
+      "item": [
+        {
+          "name": "List merchants",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/merchants",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "merchants"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get merchant",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/merchants/mer_coffee",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "merchants",
+                "mer_coffee"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create merchant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Admin-Key",
+                "value": "{{adminKey}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gateway}}/merchants",
+              "host": [
+                "{{gateway}}"
+              ],
+              "path": [
+                "merchants"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo Shop\",\n  \"feeRate\": 0.02,\n  \"settlementAccount\": \"GB00DEMO00000001\",\n  \"webhookUrl\": \"http://payment-simulator:8090/webhooks/demo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "The answer contains the new merchant id and its API key (shown only once)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Back office",
+      "item": [
+        {
+          "name": "Ledger entries for payment",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{ledger}}/ledger/payments/{{paymentId}}/entries",
+              "host": [
+                "{{ledger}}"
+              ],
+              "path": [
+                "ledger",
+                "payments",
+                "{{paymentId}}",
+                "entries"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ledger accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{ledger}}/ledger/accounts",
+              "host": [
+                "{{ledger}}"
+              ],
+              "path": [
+                "ledger",
+                "accounts"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Trial balance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{ledger}}/ledger/trial-balance",
+              "host": [
+                "{{ledger}}"
+              ],
+              "path": [
+                "ledger",
+                "trial-balance"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Authorization record",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{auth}}/authorizations/{{paymentId}}",
+              "host": [
+                "{{auth}}"
+              ],
+              "path": [
+                "authorizations",
+                "{{paymentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Run settlement now",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{settlement}}/settlements/run",
+              "host": [
+                "{{settlement}}"
+              ],
+              "path": [
+                "settlements",
+                "run"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Settlement batches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{settlement}}/settlements/batches",
+              "host": [
+                "{{settlement}}"
+              ],
+              "path": [
+                "settlements",
+                "batches"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pending for settlement",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{settlement}}/settlements/pending",
+              "host": [
+                "{{settlement}}"
+              ],
+              "path": [
+                "settlements",
+                "pending"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Recon runs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{recon}}/recon/runs",
+              "host": [
+                "{{recon}}"
+              ],
+              "path": [
+                "recon",
+                "runs"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Recon exceptions summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{recon}}/recon/exceptions/summary",
+              "host": [
+                "{{recon}}"
+              ],
+              "path": [
+                "recon",
+                "exceptions",
+                "summary"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Open recon exceptions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{recon}}/recon/exceptions?status=OPEN",
+              "host": [
+                "{{recon}}"
+              ],
+              "path": [
+                "recon",
+                "exceptions"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "OPEN"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Webhook deliveries summary",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{notification}}/notifications/deliveries/summary",
+              "host": [
+                "{{notification}}"
+              ],
+              "path": [
+                "notifications",
+                "deliveries",
+                "summary"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Issuer test cards",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{issuer}}/issuer/cards",
+              "host": [
+                "{{issuer}}"
+              ],
+              "path": [
+                "issuer",
+                "cards"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Simulator and scenarios",
+      "item": [
+        {
+          "name": "Start traffic (20 TPS)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{sim}}/sim/start?tps=20",
+              "host": [
+                "{{sim}}"
+              ],
+              "path": [
+                "sim",
+                "start"
+              ],
+              "query": [
+                {
+                  "key": "tps",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Stop traffic",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{sim}}/sim/stop",
+              "host": [
+                "{{sim}}"
+              ],
+              "path": [
+                "sim",
+                "stop"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Simulator status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{sim}}/sim/status",
+              "host": [
+                "{{sim}}"
+              ],
+              "path": [
+                "sim",
+                "status"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List scenarios",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{sim}}/sim/scenarios",
+              "host": [
+                "{{sim}}"
+              ],
+              "path": [
+                "sim",
+                "scenarios"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scenario on: issuer-slow",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{sim}}/sim/scenario/issuer-slow?enabled=true",
+              "host": [
+                "{{sim}}"
+              ],
+              "path": [
+                "sim",
+                "scenario",
+                "issuer-slow"
+              ],
+              "query": [
+                {
+                  "key": "enabled",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scenario off: issuer-slow",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{sim}}/sim/scenario/issuer-slow?enabled=false",
+              "host": [
+                "{{sim}}"
+              ],
+              "path": [
+                "sim",
+                "scenario",
+                "issuer-slow"
+              ],
+              "query": [
+                {
+                  "key": "enabled",
+                  "value": "false"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Scenario on (pick name)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{sim}}/sim/scenario/{{scenario}}?enabled=true",
+              "host": [
+                "{{sim}}"
+              ],
+              "path": [
+                "sim",
+                "scenario",
+                "{{scenario}}"
+              ],
+              "query": [
+                {
+                  "key": "enabled",
+                  "value": "true"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Reset all scenarios",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{sim}}/sim/scenario/reset",
+              "host": [
+                "{{sim}}"
+              ],
+              "path": [
+                "sim",
+                "scenario",
+                "reset"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Settle + reconcile now",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{sim}}/sim/settle-now",
+              "host": [
+                "{{sim}}"
+              ],
+              "path": [
+                "sim",
+                "settle-now"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Flags of a service (authorization)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{auth}}/admin/flags",
+              "host": [
+                "{{auth}}"
+              ],
+              "path": [
+                "admin",
+                "flags"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
